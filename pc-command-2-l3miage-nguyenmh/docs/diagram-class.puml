@@ -1,0 +1,65 @@
+@startuml
+title Command pattern — Smart home
+
+skinparam classAttributeIconSize 0
+
+interface Command {
+    +execute(): Unit
+    +undo(): Unit
+}
+
+class TurnLivingRoomLightOnCommand {
+    -home: HomeAutomationSystem
+    -previousState: Boolean?
+    +execute(): Unit
+    +undo(): Unit
+}
+
+class TurnLivingRoomLightOffCommand {
+    -home: HomeAutomationSystem
+    -previousState: Boolean?
+    +execute(): Unit
+    +undo(): Unit
+}
+
+class SetThermostatTemperatureCommand {
+    -home: HomeAutomationSystem
+    -temperature: Double
+    -previousTemperature: Double?
+    +execute(): Unit
+    +undo(): Unit
+}
+
+class HomeAutomationSystem {
+    +livingRoomLightOn: Boolean
+    +thermostatTemperature: Double
+    +setLivingRoomLight(on: Boolean): Unit
+    +setThermostatTemperature(temperature: Double): Unit
+}
+
+class HomeRemoteControl {
+    -history: MutableList<Command>
+    +undoCount: Int
+    +execute(command: Command): Unit
+    +undo(): Boolean
+}
+
+class Main <<Client>>
+
+Command <|.. TurnLivingRoomLightOnCommand
+Command <|.. TurnLivingRoomLightOffCommand
+Command <|.. SetThermostatTemperatureCommand
+
+TurnLivingRoomLightOnCommand --> HomeAutomationSystem : receiver
+TurnLivingRoomLightOffCommand --> HomeAutomationSystem : receiver
+SetThermostatTemperatureCommand --> HomeAutomationSystem : receiver
+HomeRemoteControl o--> "0..*" Command : history / invokes
+Main ..> HomeRemoteControl : configures and invokes
+Main ..> HomeAutomationSystem : creates
+
+note right of HomeRemoteControl
+  Adds a command to history only
+  after execute() succeeds.
+  undo() removes the latest command.
+end note
+@enduml

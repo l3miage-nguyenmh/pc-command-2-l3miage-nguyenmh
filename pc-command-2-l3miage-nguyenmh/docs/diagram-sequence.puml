@@ -1,0 +1,95 @@
+@startuml
+title Command pattern — Execution and undo
+
+actor Client
+participant "HomeRemoteControl\n(invoker)" as Remote
+participant "HomeAutomationSystem\n(receiver)" as Home
+participant "TurnLivingRoomLightOnCommand" as LightOn
+participant "SetThermostatTemperatureCommand" as SetTemperature
+participant "TurnLivingRoomLightOffCommand" as LightOff
+
+Client -> Home : create()
+Client -> Remote : create()
+
+group Turn the living-room light on
+    Client -> LightOn : create(Home)
+    Client -> Remote : execute(LightOn)
+    activate Remote
+    Remote -> LightOn : execute()
+    activate LightOn
+    LightOn -> Home : read livingRoomLightOn
+    Home --> LightOn : false
+    LightOn -> Home : setLivingRoomLight(true)
+    Home --> LightOn : done
+    deactivate LightOn
+    Remote -> Remote : add command to history
+    Remote --> Client : done
+    deactivate Remote
+end
+
+group Set thermostat to 21.5°C
+    Client -> SetTemperature : create(Home, 21.5)
+    Client -> Remote : execute(SetTemperature)
+    activate Remote
+    Remote -> SetTemperature : execute()
+    activate SetTemperature
+    SetTemperature -> Home : read thermostatTemperature
+    Home --> SetTemperature : 20.0
+    SetTemperature -> Home : setThermostatTemperature(21.5)
+    Home --> SetTemperature : done
+    deactivate SetTemperature
+    Remote -> Remote : add command to history
+    Remote --> Client : done
+    deactivate Remote
+end
+
+group Turn the living-room light off
+    Client -> LightOff : create(Home)
+    Client -> Remote : execute(LightOff)
+    activate Remote
+    Remote -> LightOff : execute()
+    activate LightOff
+    LightOff -> Home : read livingRoomLightOn
+    Home --> LightOff : true
+    LightOff -> Home : setLivingRoomLight(false)
+    Home --> LightOff : done
+    deactivate LightOff
+    Remote -> Remote : add command to history
+    Remote --> Client : done
+    deactivate Remote
+end
+
+group Undo the last command (light off)
+    Client -> Remote : undo()
+    activate Remote
+    Remote -> Remote : get latest command
+    Remote -> LightOff : undo()
+    activate LightOff
+    LightOff -> Home : setLivingRoomLight(true)
+    Home --> LightOff : done
+    deactivate LightOff
+    Remote -> Remote : remove command from history
+    Remote --> Client : true
+    deactivate Remote
+end
+
+group Undo the thermostat command
+    Client -> Remote : undo()
+    activate Remote
+    Remote -> Remote : get latest command
+    Remote -> SetTemperature : undo()
+    activate SetTemperature
+    SetTemperature -> Home : setThermostatTemperature(20.0)
+    Home --> SetTemperature : done
+    deactivate SetTemperature
+    Remote -> Remote : remove command from history
+    Remote --> Client : true
+    deactivate Remote
+end
+
+note over Home
+  Final state:
+  light = on
+  thermostat = 20.0°C
+end note
+@enduml
